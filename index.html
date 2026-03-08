@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard IoT Ambiental</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      background-color: #0d1117; /* Fundo escuro estilo GitHub */
+      color: #c9d1d9;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+    }
+    .grafico-container {
+      width: 90%;
+      max-width: 800px;
+      margin: 0 auto;
+      background: #161b22;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Monitoramento Ambiental em Tempo Real 🌡️</h2>
+  <p>Dados atualizados via API Node.js + SQLite</p>
+
+  <div class="grafico-container">
+    <canvas id="graficoTemperatura"></canvas>
+  </div>
+
+  <script>
+    const ctx = document.getElementById('graficoTemperatura').getContext('2d');
+    let chart;
+
+    async function atualizarGrafico() {
+      try {
+        // Puxa os dados da sua própria API!
+        const resposta = await fetch('http://localhost:3000/api/dados');
+        const dados = await resposta.json();
+
+        // Separa os dados para o Chart.js entender
+        const horas = dados.map(d => new Date(d.timestamp).toLocaleTimeString());
+        const temperaturas = dados.map(d => d.temperatura);
+
+        // Se o gráfico já existe, apaga para desenhar o novo
+        if (chart) chart.destroy();
+
+        // Desenha o gráfico
+        chart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: horas,
+            datasets: [{
+              label: 'Temperatura (°C)',
+              data: temperaturas,
+              borderColor: '#ff5722',
+              backgroundColor: 'rgba(255, 87, 34, 0.2)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.4 // Deixa a linha curvada
+            }]
+          },
+          options: {
+            animation: false, // Tira a animação para não piscar a cada 5 segundos
+            scales: { y: { min: 15, max: 40 } }
+          }
+        });
+      } catch (error) {
+        console.error("Erro ao buscar dados:", error);
+      }
+    }
+
+    // Carrega a primeira vez e depois atualiza a cada 5 segundos
+    atualizarGrafico();
+    setInterval(atualizarGrafico, 5000);
+  </script>
+
+</body>
+</html>
